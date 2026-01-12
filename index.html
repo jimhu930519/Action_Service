@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧場域戰情室</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            --card-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            --card-hover-shadow: 0 12px 40px rgba(0,0,0,0.15);
+            --transition-speed: 0.3s;
+            --node-a-bg: #e3f2fd;
+            --node-a-color: #0d47a1;
+            --node-b-bg: #fff3e0;
+            --node-b-color: #e65100;
+            --node-c-bg: #e8f5e9;
+            --node-c-color: #1b5e20;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+
+        .dashboard-header {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 30px 0;
+            margin-bottom: 40px;
+            border-radius: 0 0 30px 30px;
+            box-shadow: 0 8px 30px rgba(30, 60, 114, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dashboard-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+            animation: shimmer 15s infinite linear;
+        }
+
+        @keyframes shimmer {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .dashboard-header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            position: relative;
+            z-index: 1;
+        }
+
+        .dashboard-header p {
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .node-card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: var(--card-shadow);
+            transition: all var(--transition-speed) ease;
+            margin-bottom: 25px;
+            overflow: hidden;
+            background: white;
+        }
+
+        .node-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--card-hover-shadow);
+        }
+
+        .card-header {
+            font-weight: 600;
+            font-size: 1.15rem;
+            border-bottom: none;
+            padding: 18px 22px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .node-a-header { background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); color: var(--node-a-color); }
+        .node-b-header { background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); color: var(--node-b-color); }
+        .node-c-header { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); color: var(--node-c-color); }
+
+        .card-body {
+            padding: 20px 22px;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background-color var(--transition-speed);
+        }
+
+        .data-row:hover {
+            background-color: #fafafa;
+            margin: 0 -22px;
+            padding-left: 22px;
+            padding-right: 22px;
+        }
+
+        .data-row:last-child { border-bottom: none; }
+
+        .data-label {
+            color: #666;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .data-label i {
+            width: 20px;
+            text-align: center;
+            opacity: 0.8;
+        }
+
+        .data-value {
+            font-weight: 700;
+            font-size: 1.15rem;
+            font-variant-numeric: tabular-nums;
+            transition: color var(--transition-speed);
+        }
+
+        .status-dot {
+            height: 12px;
+            width: 12px;
+            background-color: #ccc;
+            border-radius: 50%;
+            display: inline-block;
+            transition: all var(--transition-speed);
+        }
+
+        .status-online {
+            background-color: #28a745;
+            box-shadow: 0 0 8px #28a745, 0 0 16px rgba(40, 167, 69, 0.4);
+            animation: pulse-green 2s infinite;
+        }
+
+        @keyframes pulse-green {
+            0%, 100% { box-shadow: 0 0 8px #28a745, 0 0 16px rgba(40, 167, 69, 0.4); }
+            50% { box-shadow: 0 0 12px #28a745, 0 0 24px rgba(40, 167, 69, 0.6); }
+        }
+
+        .alarm-badge {
+            font-size: 0.85rem;
+            padding: 8px 16px;
+            border-radius: 25px;
+            display: none;
+            font-weight: 600;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .bg-danger-soft {
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+            color: #c62828;
+            border: 1px solid #ef9a9a;
+        }
+
+        /* 警報動畫 */
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 0, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0); }
+        }
+
+        .alarm-active {
+            animation: pulse-red 1.5s infinite;
+            border: 3px solid #ff0000;
+            background: linear-gradient(135deg, #fff 0%, #fff5f5 100%);
+        }
+
+        /* 數值顏色等級 */
+        .value-normal { color: #2e7d32; }
+        .value-warning { color: #f57c00; }
+        .value-danger { color: #c62828; }
+
+        /* 連線狀態樣式 */
+        #connection-status {
+            font-size: 0.9rem;
+            padding: 8px 20px;
+            border-radius: 20px;
+            transition: all var(--transition-speed);
+        }
+
+        /* 時間顯示 */
+        .last-update {
+            font-size: 0.75rem;
+            color: #999;
+            text-align: center;
+            padding-top: 10px;
+            border-top: 1px solid #f0f0f0;
+            margin-top: 10px;
+        }
+
+        /* 統計摘要區 */
+        .stats-summary {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        /* Footer */
+        footer {
+            padding: 30px 0;
+            margin-top: 40px;
+        }
+
+        footer small {
+            color: #888;
+        }
+
+        /* 響應式設計 */
+        @media (max-width: 768px) {
+            .dashboard-header {
+                padding: 20px 15px;
+                border-radius: 0 0 20px 20px;
+            }
+
+            .dashboard-header h1 {
+                font-size: 1.6rem;
+            }
+
+            .node-card {
+                margin-bottom: 20px;
+            }
+
+            .stat-number {
+                font-size: 1.8rem;
+            }
+
+            .data-value {
+                font-size: 1rem;
+            }
+        }
+
+        /* 深色模式支援 */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            }
+
+            .node-card {
+                background: #1f2937;
+            }
+
+            .card-body {
+                color: #e5e7eb;
+            }
+
+            .data-row {
+                border-bottom-color: #374151;
+            }
+
+            .data-row:hover {
+                background-color: #374151;
+            }
+
+            .data-label {
+                color: #9ca3af;
+            }
+
+            .stats-summary {
+                background: #1f2937;
+            }
+
+            .stat-label {
+                color: #9ca3af;
+            }
+
+            .last-update {
+                color: #6b7280;
+                border-top-color: #374151;
+            }
+
+            footer small {
+                color: #6b7280;
+            }
+        }
+
+        /* 載入動畫 */
+        .loading-skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 4px;
+            height: 24px;
+            width: 60px;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container-fluid dashboard-header text-center">
+        <h1><i class="fa-solid fa-shield-halved"></i> 智慧場域監控中心</h1>
+        <p class="mb-2">即時環境監測系統 (IoT Dashboard)</p>
+        <div>
+            <span id="connection-status" class="badge bg-secondary">
+                <i class="fa-solid fa-circle-notch fa-spin"></i> 連線中...
+            </span>
+        </div>
+        <small class="d-block mt-2 opacity-75" id="current-time"></small>
+    </div>
+
+    <div class="container">
+        <!-- 統計摘要 -->
+        <div class="stats-summary">
+            <div class="row">
+                <div class="col-4 stat-item">
+                    <div class="stat-number" id="stat-nodes">0</div>
+                    <div class="stat-label"><i class="fa-solid fa-microchip"></i> 連線節點</div>
+                </div>
+                <div class="col-4 stat-item">
+                    <div class="stat-number" id="stat-alerts">0</div>
+                    <div class="stat-label"><i class="fa-solid fa-triangle-exclamation"></i> 警報數量</div>
+                </div>
+                <div class="col-4 stat-item">
+                    <div class="stat-number" id="stat-sensors">11</div>
+                    <div class="stat-label"><i class="fa-solid fa-gauge"></i> 感測器數</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card node-card" id="card-nodeA">
+                    <div class="card-header node-a-header">
+                        <span class="status-dot" id="dot-nodeA"></span>
+                        <span>🅿️ 停車場 (Node A)</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="data-row">
+                            <span class="data-label"><i class="fa-solid fa-temperature-half"></i> 溫度</span>
+                            <span class="data-value" id="val-tempA">--</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label"><i class="fa-solid fa-droplet"></i> 濕度</span>
+                            <span class="data-value" id="val-humA">--</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label"><i class="fa-solid fa-cloud"></i> 一氧化碳 (CO)</span>
+                            <span class="data-value" id="val-co">--</span>
+                        </div>
+                        <div class="text-center mt-3">
+                            <span class="alarm-badge bg-danger-soft" id="alarm-nodeA">
+                                <i class="fa-solid fa-bell fa-shake"></i> CO 濃度過高
+                            </span>
+                        </div>
+                        <div class="last-update">
+                            <i class="fa-regular fa-clock"></i> 最後更新: <span id="time-nodeA">等待數據...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card node-card" id="card-nodeB">
+                    <div class="card-header node-b-header">
+                        <span class="status-dot" id="dot-nodeB"></span>
+                        <span>🍔 美食街 (Node B)</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="data-row">
+                            <span class="data-label"><i class="fa-solid fa-fire-burner"></i> 瓦斯 (LPG)</span>
+                            <span class="data-value" id="val-lpg">--</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label"><i class="fa-solid fa-smog"></i> 煙霧 (Smoke)</span>
+                            <span class="data-value" id="val-smoke">--</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label"><i class="fa-solid fa-flask"></i> TVOC</span>
+                            <span class="data-value" id="val-tvocB">--</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label"><i class="fa-solid fa-temperature-half"></i> 溫度</span>
+                            <span class="data-value" id="val-tempB">--</span>
+                        </div>
+                        <div class="text-center mt-3">
+                            <span class="alarm-badge bg-danger-soft" id="alarm-nodeB">
+                                <i class="fa-solid fa-bell fa-shake"></i> 氣體外洩警報
+                            </span>
+                        </div>
+                        <div class="last-update">
+                            <i class="fa-regular fa-clock"></i> 最後更新: <span id="time-nodeB">等待數據...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card node-card" id="card-nodeC">
+                    <div class="card-header node-c-header">
+                        <span class="status-dot" id="dot-nodeC"></span>
+                        <span>🛍️ 公共區域 (Node C)</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="data-row">
+                            <span class="data-label"><i class="fa-solid fa-wind"></i> 空氣髒汙 (PPM)</span>
+                            <span class="data-value" id="val-air">--</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label"><i class="fa-solid fa-flask"></i> TVOC</span>
+                            <span class="data-value" id="val-tvocC">--</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label"><i class="fa-solid fa-temperature-half"></i> 溫度</span>
+                            <span class="data-value" id="val-tempC">--</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label"><i class="fa-solid fa-droplet"></i> 濕度</span>
+                            <span class="data-value" id="val-humC">--</span>
+                        </div>
+                        <div class="text-center mt-3">
+                            <span class="alarm-badge bg-danger-soft" id="alarm-nodeC">
+                                <i class="fa-solid fa-bell fa-shake"></i> 空氣品質極差
+                            </span>
+                        </div>
+                        <div class="last-update">
+                            <i class="fa-regular fa-clock"></i> 最後更新: <span id="time-nodeC">等待數據...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <footer class="text-center">
+            <small>© 2026 智慧場域監控系統 | MQTT via WebSockets | <i class="fa-solid fa-code"></i> IoT Dashboard v2.0</small>
+        </footer>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
+
+    <script>
+        // ========= 設定區 =========
+        const CONFIG = {
+            mqtt: {
+                broker: "broker.emqx.io",
+                port: 8084,
+                useSSL: true
+            },
+            topics: {
+                nodeA: "CO/parking/nodeA",
+                nodeB: "CO/restaurant/nodeB",
+                nodeC: "CO/public_area/nodeC"
+            },
+            thresholds: {
+                co: { warning: 10, danger: 15 },
+                lpg: { warning: 30, danger: 50 },
+                smoke: { warning: 30, danger: 50 },
+                tvoc: { warning: 300, danger: 500 },
+                air: { warning: 7, danger: 10 }
+            }
+        };
+
+        // 狀態追蹤
+        const state = {
+            connectedNodes: new Set(),
+            activeAlerts: 0,
+            lastUpdate: {}
+        };
+
+        // 產生隨機 Client ID
+        const clientID = "WebDashboard_" + Math.random().toString(16).substr(2, 8);
+        const client = new Paho.MQTT.Client(CONFIG.mqtt.broker, CONFIG.mqtt.port, clientID);
+
+        // 連線設定
+        client.onConnectionLost = onConnectionLost;
+        client.onMessageArrived = onMessageArrived;
+
+        const options = {
+            useSSL: CONFIG.mqtt.useSSL,
+            onSuccess: onConnect,
+            onFailure: onConnectFailure,
+            keepAliveInterval: 30
+        };
+
+        // 開始連線
+        client.connect(options);
+
+        function onConnect() {
+            console.log("✅ MQTT 連線成功!");
+            updateConnectionStatus('connected');
+
+            // 訂閱所有主題
+            Object.values(CONFIG.topics).forEach(topic => {
+                client.subscribe(topic);
+            });
+        }
+
+        function onConnectFailure(error) {
+            console.error("連線失敗:", error);
+            updateConnectionStatus('error');
+        }
+
+        function onConnectionLost(responseObject) {
+            if (responseObject.errorCode !== 0) {
+                console.log("連線中斷: " + responseObject.errorMessage);
+                updateConnectionStatus('reconnecting');
+                // 3 秒後嘗試重連
+                setTimeout(() => {
+                    console.log("嘗試重新連線...");
+                    client.connect(options);
+                }, 3000);
+            }
+        }
+
+        function updateConnectionStatus(status) {
+            const el = document.getElementById("connection-status");
+            const statusConfig = {
+                connected: {
+                    class: "badge bg-success",
+                    html: '<i class="fa-solid fa-circle-check"></i> 系統連線正常'
+                },
+                reconnecting: {
+                    class: "badge bg-warning text-dark",
+                    html: '<i class="fa-solid fa-circle-notch fa-spin"></i> 重新連線中...'
+                },
+                error: {
+                    class: "badge bg-danger",
+                    html: '<i class="fa-solid fa-circle-xmark"></i> 連線失敗'
+                }
+            };
+
+            const config = statusConfig[status];
+            el.className = config.class;
+            el.innerHTML = config.html;
+        }
+
+        function onMessageArrived(message) {
+            const topic = message.destinationName;
+            const payload = message.payloadString;
+            console.log(`📥 [${topic}]:`, payload);
+
+            try {
+                const data = JSON.parse(payload);
+                const timestamp = new Date().toLocaleTimeString('zh-TW');
+
+                if (topic === CONFIG.topics.nodeA) {
+                    updateNodeA(data, timestamp);
+                } else if (topic === CONFIG.topics.nodeB) {
+                    updateNodeB(data, timestamp);
+                } else if (topic === CONFIG.topics.nodeC) {
+                    updateNodeC(data, timestamp);
+                }
+
+                updateStats();
+            } catch (e) {
+                console.error("JSON 解析錯誤:", e);
+            }
+        }
+
+        // === 數值顏色判斷 ===
+        function getValueClass(value, type) {
+            const threshold = CONFIG.thresholds[type];
+            if (!threshold) return '';
+
+            if (value >= threshold.danger) return 'value-danger';
+            if (value >= threshold.warning) return 'value-warning';
+            return 'value-normal';
+        }
+
+        // === 更新 UI 的函式 ===
+
+        function updateNodeA(data, timestamp) {
+            state.connectedNodes.add('nodeA');
+            document.getElementById("dot-nodeA").classList.add("status-online");
+
+            const tempEl = document.getElementById("val-tempA");
+            const humEl = document.getElementById("val-humA");
+            const coEl = document.getElementById("val-co");
+
+            tempEl.innerText = data.temp + " °C";
+            humEl.innerText = data.hum + " %";
+            coEl.innerText = data.co + " PPM";
+
+            // 套用顏色
+            coEl.className = `data-value ${getValueClass(parseFloat(data.co), 'co')}`;
+
+            // 更新時間
+            document.getElementById("time-nodeA").innerText = timestamp;
+
+            // 警報邏輯
+            const card = document.getElementById("card-nodeA");
+            const badge = document.getElementById("alarm-nodeA");
+            const isAlarm = parseFloat(data.co) > CONFIG.thresholds.co.danger;
+
+            card.classList.toggle("alarm-active", isAlarm);
+            badge.style.display = isAlarm ? "inline-block" : "none";
+        }
+
+        function updateNodeB(data, timestamp) {
+            state.connectedNodes.add('nodeB');
+            document.getElementById("dot-nodeB").classList.add("status-online");
+
+            const lpgEl = document.getElementById("val-lpg");
+            const smokeEl = document.getElementById("val-smoke");
+            const tvocEl = document.getElementById("val-tvocB");
+            const tempEl = document.getElementById("val-tempB");
+
+            lpgEl.innerText = data.lpg + " PPM";
+            smokeEl.innerText = data.smoke + " PPM";
+            tvocEl.innerText = data.tvoc + " ppb";
+            tempEl.innerText = data.temp + " °C";
+
+            // 套用顏色
+            lpgEl.className = `data-value ${getValueClass(parseFloat(data.lpg), 'lpg')}`;
+            smokeEl.className = `data-value ${getValueClass(parseFloat(data.smoke), 'smoke')}`;
+            tvocEl.className = `data-value ${getValueClass(parseFloat(data.tvoc), 'tvoc')}`;
+
+            // 更新時間
+            document.getElementById("time-nodeB").innerText = timestamp;
+
+            // 警報邏輯
+            const card = document.getElementById("card-nodeB");
+            const badge = document.getElementById("alarm-nodeB");
+            const isAlarm = parseFloat(data.lpg) > CONFIG.thresholds.lpg.danger ||
+                           parseFloat(data.smoke) > CONFIG.thresholds.smoke.danger;
+
+            card.classList.toggle("alarm-active", isAlarm);
+            badge.style.display = isAlarm ? "inline-block" : "none";
+        }
+
+        function updateNodeC(data, timestamp) {
+            state.connectedNodes.add('nodeC');
+            document.getElementById("dot-nodeC").classList.add("status-online");
+
+            const airEl = document.getElementById("val-air");
+            const tvocEl = document.getElementById("val-tvocC");
+            const tempEl = document.getElementById("val-tempC");
+            const humEl = document.getElementById("val-humC");
+
+            airEl.innerText = data.air_quality + " PPM";
+            tvocEl.innerText = data.tvoc + " ppb";
+            tempEl.innerText = data.temp + " °C";
+            humEl.innerText = data.hum + " %";
+
+            // 套用顏色
+            airEl.className = `data-value ${getValueClass(parseFloat(data.air_quality), 'air')}`;
+            tvocEl.className = `data-value ${getValueClass(parseFloat(data.tvoc), 'tvoc')}`;
+
+            // 更新時間
+            document.getElementById("time-nodeC").innerText = timestamp;
+
+            // 警報邏輯
+            const card = document.getElementById("card-nodeC");
+            const badge = document.getElementById("alarm-nodeC");
+            const isAlarm = parseFloat(data.air_quality) > CONFIG.thresholds.air.danger;
+
+            card.classList.toggle("alarm-active", isAlarm);
+            badge.style.display = isAlarm ? "inline-block" : "none";
+        }
+
+        // === 統計更新 ===
+        function updateStats() {
+            document.getElementById("stat-nodes").innerText = state.connectedNodes.size;
+
+            // 計算警報數量
+            const alerts = document.querySelectorAll('.alarm-active').length;
+            document.getElementById("stat-alerts").innerText = alerts;
+
+            // 如果有警報，變更顏色
+            const alertStatEl = document.getElementById("stat-alerts");
+            alertStatEl.style.color = alerts > 0 ? '#c62828' : '';
+        }
+
+        // === 時間顯示 ===
+        function updateCurrentTime() {
+            const now = new Date();
+            const options = {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            };
+            document.getElementById("current-time").innerText = now.toLocaleString('zh-TW', options);
+        }
+
+        // 每秒更新時間
+        setInterval(updateCurrentTime, 1000);
+        updateCurrentTime();
+    </script>
+</body>
+</html>
